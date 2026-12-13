@@ -3,7 +3,7 @@ title: Images
 description: PNG, JPEG, WebP, GIF, BMP, TGA, QOI, Radiance HDR, PNM and SVG in every language, decoded once in C at the size they are drawn, off the UI thread, in a memory-budgeted cache. Formats, API, performance and limits.
 section: Concepts
 order: 65
-sources: ["kit/intern/image/image.h", "kit/intern/image/imbuf.c", "kit/intern/image/filetype.c", "kit/intern/image/format_wuffs.c", "kit/intern/image/format_jpeg.c", "kit/intern/image/format_webp.c", "kit/intern/image/format_hdr.c", "kit/intern/image/format_pnm.c", "kit/intern/image/format_svg.c", "kit/intern/image/cache.c", "kit/intern/image/loader.c", "kit/intern/image/draw.c", "kit/include/BUI_kit.h", "gpu/include/GPU_raster.h", "gpu/intern/gpu_raster.c", "gpu/shaders/bui_ui.hlsl", "bindings/rust/blenderui/src/paint.rs", "bindings/python/bui/tksyntax/_images.py", "bindings/python/bui/components/widgets.py", "bench/images/image_grid.c", "bench/images/decoders.c", "tests/image_test.c"]
+sources: ["kit/intern/image/image.h", "kit/intern/image/imbuf.c", "kit/intern/image/filetype.c", "kit/intern/image/format_wuffs.c", "kit/intern/image/format_jpeg.c", "kit/intern/image/format_webp.c", "kit/intern/image/format_hdr.c", "kit/intern/image/format_pnm.c", "kit/intern/image/format_svg.c", "kit/intern/image/cache.c", "kit/intern/image/loader.c", "kit/intern/image/draw.c", "kit/include/BUI_kit.h", "gpu/include/GPU_raster.h", "gpu/intern/gpu_raster.c", "gpu/intern/gpu_d3d11.c", "gpu/intern/gpu_gl.c", "gpu/tests/test_gpu_parity.c", "gpu/shaders/bui_ui.hlsl", "bindings/rust/blenderui/src/paint.rs", "bindings/python/bui/tksyntax/_images.py", "bindings/python/bui/components/widgets.py", "bench/images/image_grid.c", "bench/images/decoders.c", "tests/image_test.c"]
 ---
 
 BUI reads images once, in C, for every language: the same decoders behind Rust's `<img>`, React's `<img>`, a tkinter `PhotoImage`, a Blender-style `Image` component, a canvas item or a Dear ImGui texture. The design is Blender's [imbuf](https://projects.blender.org/blender/blender/src/branch/main/source/blender/imbuf): one image type (`BKImBuf`, Blender's `ImBuf`) and one table of file types (`IMB_FILE_TYPES`), without imbuf's heavy dependencies.
@@ -158,7 +158,11 @@ imgui.image(spinner.texture, spinner.size)
 4. **Cancellation**: a pending image whose rectangle is redrawn without being asked for again (it scrolled away) loses its waiter; with none left, the request is dropped before it runs.
 5. **Eviction**: at the start of a drawn frame, while the cache is over budget, the least recently drawn images go, but never ones drawn in the last two frames.
 
-The software raster draws premultiplied pixels with bilinear filtering (exact copies at 1:1); the Direct3D 11 and OpenGL renderers upload each image once into an atlas (keyed by the image, not hashed per frame) and sample it the same way, so a grid of hundreds of thumbnails is one draw call. Images over 2047 px on a side get a texture of their own (up to 256 MiB of them, freed when the kit frees the image or after 120 frames unused), tiled only past the device's texture limit (Direct3D feature level 10: 8192 px). A parity test draws them on the CPU and on the GPU, whole and tiled: no pixel differs by more than 2 levels.
+The software raster draws premultiplied pixels with bilinear filtering and makes exact copies at 1:1. Direct3D 11 and OpenGL use the same filtering. They upload thumbnails once to an **atlas**, a shared texture that lets the GPU draw hundreds of thumbnails in one call.
+
+You can draw thumbnails before or after a live preview. Each stream has its own texture, and BUI starts a new draw call whenever the image texture changes. The `gpu_parity` test checks both orders against the software raster.
+
+Images over 2047 px on either side also get their own textures. BUI caches up to 256 MiB of these textures and releases each when the kit frees the image or after 120 unused frames. It tiles an image only if it exceeds the device's texture limit (8192 px at Direct3D feature level 10).
 
 ## Performance
 

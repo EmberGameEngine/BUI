@@ -1605,7 +1605,8 @@ SHAPE_INLINE void image_keep(BuiRaster *r,
   if (r->gpu) {
     int ax, ay;
     if (bui_gpu_image(r->gpu, pixmap_key(img), img->px, img->w, img->h, &ax, &ay)) {
-      BuiGpuInst *in = gpu_inst(r, BG_IMAGE, x0, y0, x1, y1);
+      /* Claim the atlas slot so a neighbouring stream cannot supply this quad's pixels. */
+      BuiGpuInst *in = bui_gpu_inst_image(r->gpu, 0, x0, y0, x1, y1);
       if (in) {
         v4(in->rect, x, y, w, h);
         v4(in->uv, (float)ax + sx, (float)ay + sy, sw, sh);

@@ -716,8 +716,10 @@ cx.open_window(WindowOptions { gpu: Some(true), ..Default::default() }, build);
 `BUI_GPU=1` / `0` overrides both. It is Direct3D 11 on Windows and OpenGL 3.3 on Linux. Elsewhere,
 or without a device, windows stay on the software raster. Every primitive
 becomes one instance of a single shader, following Blender's instanced
-widget-base batches. Text runs and images are cached in atlases. Frames
-render into a persistent target, so only damaged regions redraw. Both
+widget-base batches. BUI caches text runs and small images in atlases. Live
+frames and large images use separate textures. Switching image textures
+starts a new batch, so you can mix thumbnails and live previews in any order.
+Frames render into a persistent target, so only damaged regions redraw. Both
 renderers produce the same pixels (the `gpu_parity` test).
 
 The software raster draws in parallel bands (`BUI_RASTER_THREADS=1` forces

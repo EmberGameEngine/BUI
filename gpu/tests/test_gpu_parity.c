@@ -147,7 +147,11 @@ static void scene(BuiRaster *r, int pass)
     img[i] = ((i % 16 + i / 16) & 1) ? 0xFFFF8000u : 0x80202080u;
   }
   const BuiPixmap pm = {img, 16, 12, 0}; /* premultiplied */
+  /* The atlas images on both sides of a live frame must sample the atlas. */
+  const uint32_t pixel = 0xff00ff00u;
+  const BuiPixmap live = {&pixel, 1, 1, 78, BUI_PIXMAP_ARGB, 79};
   BUI_raster_image(r, 20, 260, 64, 48, &pm, NULL, 0.9f, 0);
+  BUI_raster_image(r, 20, 316, 64, 40, &live, NULL, 1.0f, 0);
   const float part[4] = {4, 2, 8, 6};
   BUI_raster_image(r, 90, 330, 40, 30, &pm, part, 1.0f, BUI_IMAGE_NEAREST);
   BUI_raster_image(r, 140, 330, 16, 12, &pm, NULL, 1.0f, 0); /* 1:1 copy */
